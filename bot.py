@@ -6,6 +6,7 @@ import time
 
 import feedparser
 import requests
+from deep_translator import GoogleTranslator
 
 TOKEN = os.environ["BOT_TOKEN"]
 CHANNEL = os.environ["CHANNEL"]  # e.g. @mychannel
@@ -22,6 +23,18 @@ def clean(text, limit=300):
     text = re.sub(r"<[^>]+>", " ", text or "")
     text = html.unescape(re.sub(r"\s+", " ", text)).strip()
     return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "…"
+
+
+def fa(text):
+    """Translate to Persian; fall back to the original text if it fails."""
+    if not text:
+        return text
+    try:
+        out = GoogleTranslator(source="auto", target="fa").translate(text)
+        return out or text
+    except Exception as e:
+        print("translate error", e)
+        return text
 
 
 def send(title, summary, link):
@@ -87,8 +100,8 @@ def main():
             break  # the rest stay unseen and go out next run
         try:
             send(
-                clean(e.get("title"), 200),
-                clean(e.get("summary") or e.get("description")),
+                fa(clean(e.get("title"), 200)),
+                fa(clean(e.get("summary") or e.get("description"))),
                 e.get("link", uid),
             )
             items_seen.add(uid)
