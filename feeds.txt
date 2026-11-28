@@ -1,3 +1,19 @@
 # هر خط یک لینک RSS. خطوطی که با # شروع میشن نادیده گرفته میشن.
+
+# --- ویزا و مهاجرت ---
 https://feeds.feedburner.com/uscis/nBZe
 https://www.migrationpolicy.org/rss/taxonomy-term/49
+https://www.schengenvisainfo.com/news/feed/
+https://www.gov.uk/government/organisations/uk-visas-and-immigration.atom
+https://feeds.thelocal.com/rss/ch/schengen
+
+# --- سفارتخانه ها و هشدار سفر ---
+https://travel.state.gov/_res/rss/TAsTWs.xml
+
+# --- فرودگاه و هواپیمایی ---
+https://simpleflying.com/feed/
+
+# --- سفر، هتل و گردشگری ---
+https://skift.com/feed/
+https://www.travelandtourworld.com/feed/
+http://rss.cnn.com/rss/edition_travel.rss
