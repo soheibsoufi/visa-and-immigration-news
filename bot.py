@@ -43,47 +43,64 @@ def send(title, summary, link):
 
 
 def main():
+    items_seen = set()
+    feeds_known = set()
     first_run = not os.path.exists(SEEN_FILE)
-    seen = set()
     if not first_run:
         with open(SEEN_FILE, encoding="utf-8") as f:
-            seen = set(json.load(f))
+            data = json.load(f)
+        if isinstance(data, list):  # old format
+            items_seen = set(data)
+            feeds_known = None  # migrate: treat all current feeds as known
+        else:
+            items_seen = set(data.get("items", []))
+            feeds_known = set(data.get("feeds", []))
 
-    new_items = []
-    for url in load_feeds():
+    feeds = load_feeds()
+    if feeds_known is None:
+        feeds_known = set(feeds[:2])  # the two original feeds
+
+    to_post = []
+    for url in feeds:
         try:
             feed = feedparser.parse(url)
         except Exception as e:
             print("feed error", url, e)
             continue
+        if not feed.entries:
+            print("no entries (feed may be broken):", url)
+            continue
+        is_new_feed = first_run or url not in feeds_known
         for e in feed.entries:
             uid = e.get("id") or e.get("link")
-            if not uid or uid in seen:
+            if not uid or uid in items_seen:
                 continue
-            new_items.append((uid, e))
+            if is_new_feed:
+                items_seen.add(uid)  # new source: just remember, don't flood the channel
+            else:
+                to_post.append((uid, e))
+        feeds_known.add(url)
 
-    if first_run:
-        # First run: just remember current items so the channel isn't flooded.
-        seen.update(uid for uid, _ in new_items)
-    else:
-        posted = 0
-        for uid, e in reversed(new_items):
-            if posted >= MAX_POSTS_PER_RUN:
-                break  # the rest stay unseen and go out next run
-            try:
-                send(
-                    clean(e.get("title"), 200),
-                    clean(e.get("summary") or e.get("description")),
-                    e.get("link", uid),
-                )
-                seen.add(uid)
-                posted += 1
-                time.sleep(3)
-            except Exception as ex:
-                print("send error", ex)
+    posted = 0
+    for uid, e in reversed(to_post):
+        if posted >= MAX_POSTS_PER_RUN:
+            break  # the rest stay unseen and go out next run
+        try:
+            send(
+                clean(e.get("title"), 200),
+                clean(e.get("summary") or e.get("description")),
+                e.get("link", uid),
+            )
+            items_seen.add(uid)
+            posted += 1
+            time.sleep(3)
+        except Exception as ex:
+            print("send error", ex)
 
     with open(SEEN_FILE, "w", encoding="utf-8") as f:
-        json.dump(sorted(seen), f)
+        json.dump(
+            {"items": sorted(items_seen)[-5000:], "feeds": sorted(feeds_known)}, f
+        )
 
 
 if __name__ == "__main__":
