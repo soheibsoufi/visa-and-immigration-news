@@ -1,0 +1,3 @@
+# هر خط یک لینک RSS. خطوطی که با # شروع میشن نادیده گرفته میشن.
+https://feeds.feedburner.com/uscis/nBZe
+https://www.migrationpolicy.org/rss/taxonomy-term/49
